@@ -190,7 +190,11 @@ export const MONTHS = [
   "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre"
 ];
 
-export const YEARS = ["2024", "2025", "2026"];
+const CURRENT_YEAR = new Date().getFullYear();
+export const YEARS = Array.from(
+  { length: Math.max(2026, CURRENT_YEAR) - 2024 + 1 },
+  (_, i) => String(2024 + i)
+);
 
 /**
  * Simplified INPS contribution calculation for domestic work (2024/2025 estimates)

@@ -10,7 +10,8 @@ import {
   Menu,
   X,
   ChevronLeft,
-  Briefcase
+  Briefcase,
+  BookOpen
 } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { UserProfile } from '../../types';
@@ -159,6 +160,14 @@ export const Sidebar = React.memo(({
                 </button>
               </>
             )}
+            <button
+              onClick={() => setView('instructions')}
+              title="Istruzioni"
+              className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-colors overflow-hidden ${isSidebarCollapsed ? 'justify-center px-0' : ''} ${view === 'instructions' ? 'bg-zinc-100 text-black font-medium' : 'text-zinc-500 hover:bg-zinc-50'}`}
+            >
+              <BookOpen className="w-4 h-4 min-w-[16px]" />
+              {!isSidebarCollapsed && <span className="truncate">Istruzioni</span>}
+            </button>
           </nav>
 
           <div className="mt-auto pt-6 border-t border-zinc-100">

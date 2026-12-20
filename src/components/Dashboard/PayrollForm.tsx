@@ -22,7 +22,7 @@ export const PayrollForm = ({ selectedWorker, onAdd, newPayroll, setNewPayroll }
             <label className="block text-[10px] uppercase tracking-widest text-zinc-400 mb-1">Anno</label>
             <select 
               value={newPayroll.year}
-              onChange={e => setNewPayroll({...newPayroll, year: parseInt(e.target.value) || 2026})}
+              onChange={e => setNewPayroll({...newPayroll, year: parseInt(e.target.value) || new Date().getFullYear()})}
               className="w-full bg-zinc-50 border-none rounded-xl p-3 text-sm focus:ring-2 focus:ring-black outline-none"
             >
               {YEARS.map(y => <option key={y} value={y}>{y}</option>)}

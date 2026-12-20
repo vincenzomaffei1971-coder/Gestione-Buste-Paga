@@ -73,6 +73,7 @@ import { PrintCU } from './components/Dashboard/PrintCU';
 import { PrintThirteenth } from './components/Dashboard/PrintThirteenth';
 import { PrintTfrUnpaid } from './components/Dashboard/PrintTfrUnpaid';
 import { PrintTfrReceipt } from './components/Dashboard/PrintTfrReceipt';
+import { Instructions } from './components/Dashboard/Instructions';
 
 // --- HELPERS ---
 
@@ -437,7 +438,7 @@ const Dashboard = ({
   const [selectedTfrPayment, setSelectedTfrPayment] = useState<TfrPayment | null>(null);
   const [thirteenthYearlyData, setThirteenthYearlyData] = useState<ThirteenthYearlyData[]>([]);
   const [holidayYearlyData, setHolidayYearlyData] = useState<HolidayYearlyData[]>([]);
-  const [view, setView] = useState<'list' | 'worker' | 'add-worker' | 'print-cu' | 'print-payslip' | 'print-thirteenth' | 'print-tfr-unpaid' | 'print-tfr-receipt' | 'admin-users' | 'admin-add' | 'admin-preapproved'>('list');
+  const [view, setView] = useState<'list' | 'worker' | 'add-worker' | 'print-cu' | 'print-payslip' | 'print-thirteenth' | 'print-tfr-unpaid' | 'print-tfr-receipt' | 'admin-users' | 'admin-add' | 'admin-preapproved' | 'instructions'>('list');
   const [loading, setLoading] = useState(true);
   const [selectedPayroll, setSelectedPayroll] = useState<PayrollEntry | null>(null);
   const [selectedYear, setSelectedYear] = useState(2026);
@@ -477,11 +478,11 @@ const Dashboard = ({
     employerCf: profile.cf || ''
   });
   const [newPayroll, setNewPayroll] = useState({ 
-    year: 2026, 
-    month: 'Marzo', 
+    year: new Date().getFullYear(), 
+    month: MONTHS[new Date().getMonth()], 
     hourlyRate: 10, 
     hoursWorked: 0, 
-    weeksWorked: 4, 
+    weeksWorked: 0, 
     holidayTaken: 0, 
     isThirteenthPayment: false,
     includeWorkerContributionsInPayslip: true
@@ -731,7 +732,7 @@ const Dashboard = ({
         balance
       }, { merge: true });
 
-      setNewPayroll({ ...newPayroll, hoursWorked: 0, holidayTaken: 0, isThirteenthPayment: false });
+      setNewPayroll({ ...newPayroll, hoursWorked: 0, weeksWorked: 0, holidayTaken: 0, isThirteenthPayment: false });
       setShowDuplicatePayrollModal(false);
       setPendingPayrollData(null);
     } catch (error) {
@@ -1173,6 +1174,18 @@ const Dashboard = ({
                 preapprovedList={preapprovedList}
                 deletePreApproved={deletePreApproved}
               />
+            </motion.div>
+          )}
+
+          {view === 'instructions' && (
+            <motion.div
+              key="instructions"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="max-w-4xl"
+            >
+              <Instructions />
             </motion.div>
           )}
 
