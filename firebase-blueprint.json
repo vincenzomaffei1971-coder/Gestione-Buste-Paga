@@ -57,6 +57,24 @@
         "isPaid": { "type": "boolean" }
       },
       "required": ["workerId", "year", "amount", "isPaid"]
+    },
+    "TfrPayment": {
+      "title": "TFR Payment Registry Entry",
+      "description": "Recorded TFR payment for a worker covering a start/end month-year period.",
+      "type": "object",
+      "properties": {
+        "workerId": { "type": "string", "maxLength": 128 },
+        "managerId": { "type": "string", "maxLength": 128 },
+        "startMonth": { "type": "string" },
+        "startYear": { "type": "integer" },
+        "endMonth": { "type": "string" },
+        "endYear": { "type": "integer" },
+        "amount": { "type": "number" },
+        "paidDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "monthsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["workerId", "managerId", "startMonth", "startYear", "endMonth", "endYear", "amount", "paidDate", "monthsCount", "createdAt"]
     }
   },
   "firestore": {
@@ -75,6 +93,10 @@
     "/thirteenth_yearly/{id}": {
       "schema": "ThirteenthYearly",
       "description": "Yearly 13th-month pay status."
+    },
+    "/tfr_payments/{paymentId}": {
+      "schema": "TfrPayment",
+      "description": "Registry of paid TFR settlements and receipts."
     }
   }
 }

@@ -56,6 +56,20 @@ export interface TfrYearlyData {
   isPaid: boolean;
 }
 
+export interface TfrPayment {
+  id: string;
+  workerId: string;
+  managerId: string;
+  startMonth: string;
+  startYear: number;
+  endMonth: string;
+  endYear: number;
+  amount: number;
+  paidDate: string; // YYYY-MM-DD
+  monthsCount: number;
+  createdAt: string;
+}
+
 export interface HolidayYearlyData {
   id: string;
   workerId: string;

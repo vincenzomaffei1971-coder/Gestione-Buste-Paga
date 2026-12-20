@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Printer, Briefcase } from 'lucide-react';
+import { Briefcase } from 'lucide-react';
 import { Worker, PayrollEntry, UserProfile } from '../../types';
+import { PrintActions } from './PrintActions';
+import { exportPayslipPdf } from '../../utils/pdfExport';
 
 interface PrintPayslipProps {
   selectedWorker: Worker;
@@ -18,7 +20,7 @@ interface PrintPayslipProps {
 export const PrintPayslip = ({ selectedWorker, selectedPayroll, profile, setView, logo, printOptions }: PrintPayslipProps) => {
   const [logoError, setLogoError] = useState(false);
   return (
-    <div className="max-w-4xl mx-auto print-one-page">
+    <div className="max-w-4xl mx-auto print-one-page print:max-w-none print:w-full">
       <button onClick={() => setView('worker')} className="text-zinc-400 hover:text-black mb-6 flex items-center gap-2 text-sm print:hidden">
         ← Torna al lavoratore
       </button>
@@ -43,13 +45,16 @@ export const PrintPayslip = ({ selectedWorker, selectedPayroll, profile, setView
               <p className="text-zinc-500 uppercase tracking-widest text-[10px] font-bold">{selectedPayroll.month} {selectedPayroll.year}</p>
             </div>
           </div>
-          <button 
-            onClick={() => window.print()}
-            className="bg-black text-white px-6 py-3 rounded-xl text-sm font-medium flex items-center gap-2 hover:bg-zinc-800 transition-colors print:hidden"
-          >
-            <Printer className="w-4 h-4" />
-            Stampa
-          </button>
+          <PrintActions
+            onDownloadPdf={() =>
+              exportPayslipPdf({
+                worker: selectedWorker,
+                payroll: selectedPayroll,
+                logo,
+                printOptions
+              })
+            }
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-12 mb-8 pb-8 border-b border-zinc-100 print:mb-6 print:pb-6 print:gap-8">

@@ -1,34 +1,58 @@
 @import "tailwindcss";
 
-@layer base {
-  @media print {
-    @page {
-      size: A4;
-      margin: 10mm;
-    }
-    
-    body {
-      background: white !important;
-      margin: 0 !important;
-      padding: 0 !important;
-    }
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
 
-    .print-container {
-      width: 100% !important;
-      max-width: 100% !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      box-shadow: none !important;
-      border: none !important;
-      height: auto !important;
-      min-height: auto !important;
-    }
+  html,
+  body,
+  #root,
+  main {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+  }
 
-    /* Force content to fit on one page if possible */
-    .print-one-page {
-      page-break-after: avoid;
-      page-break-before: avoid;
-      page-break-inside: avoid;
-    }
+  .print\:hidden {
+    display: none !important;
+  }
+
+  .print-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+    height: auto !important;
+    min-height: 0 !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .print-one-page {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    page-break-before: avoid !important;
+    break-before: avoid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .motion-print-reset {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

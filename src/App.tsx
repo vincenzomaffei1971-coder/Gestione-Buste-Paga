@@ -47,6 +47,7 @@ import {
   Worker, 
   PayrollEntry, 
   TfrYearlyData,
+  TfrPayment,
   ThirteenthYearlyData,
   HolidayYearlyData,
   MONTHS, 
@@ -70,6 +71,8 @@ import { WorkerDetail } from './components/Dashboard/WorkerDetail';
 import { PrintPayslip } from './components/Dashboard/PrintPayslip';
 import { PrintCU } from './components/Dashboard/PrintCU';
 import { PrintThirteenth } from './components/Dashboard/PrintThirteenth';
+import { PrintTfrUnpaid } from './components/Dashboard/PrintTfrUnpaid';
+import { PrintTfrReceipt } from './components/Dashboard/PrintTfrReceipt';
 
 // --- HELPERS ---
 
@@ -202,7 +205,7 @@ const ADMIN_EMAILS = [
 
 const isProtectedEmail = (email: string | null | undefined) => {
   if (!email) return false;
-  return ADMIN_EMAILS.includes(email);
+  return ADMIN_EMAILS.includes(email.trim().toLowerCase());
 };
 
 const Login = () => {
@@ -421,6 +424,7 @@ const Dashboard = ({
 }) => {
   const [isTestMode, setIsTestMode] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const mainRef = React.useRef<HTMLElement>(null);
 
   const actualIsAdmin = isProtectedEmail(user.email) || profile.role === 'admin';
   const isAdmin = actualIsAdmin && !isTestMode;
@@ -429,9 +433,11 @@ const Dashboard = ({
   const [selectedWorker, setSelectedWorker] = useState<Worker | null>(null);
   const [payroll, setPayroll] = useState<PayrollEntry[]>([]);
   const [tfrYearlyData, setTfrYearlyData] = useState<TfrYearlyData[]>([]);
+  const [tfrPayments, setTfrPayments] = useState<TfrPayment[]>([]);
+  const [selectedTfrPayment, setSelectedTfrPayment] = useState<TfrPayment | null>(null);
   const [thirteenthYearlyData, setThirteenthYearlyData] = useState<ThirteenthYearlyData[]>([]);
   const [holidayYearlyData, setHolidayYearlyData] = useState<HolidayYearlyData[]>([]);
-  const [view, setView] = useState<'list' | 'worker' | 'add-worker' | 'print-cu' | 'print-payslip' | 'print-thirteenth' | 'admin-users' | 'admin-add' | 'admin-preapproved'>('list');
+  const [view, setView] = useState<'list' | 'worker' | 'add-worker' | 'print-cu' | 'print-payslip' | 'print-thirteenth' | 'print-tfr-unpaid' | 'print-tfr-receipt' | 'admin-users' | 'admin-add' | 'admin-preapproved'>('list');
   const [loading, setLoading] = useState(true);
   const [selectedPayroll, setSelectedPayroll] = useState<PayrollEntry | null>(null);
   const [selectedYear, setSelectedYear] = useState(2026);
@@ -490,6 +496,11 @@ const Dashboard = ({
       employerCf: profile.cf || ''
     }));
   }, [profile]);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo(0, 0);
+  }, [view]);
 
   useEffect(() => {
     const q = actualIsAdmin 
@@ -553,6 +564,22 @@ const Dashboard = ({
     });
     return () => unsubscribe();
   }, [selectedWorker]);
+
+  useEffect(() => {
+    if (!selectedWorker) {
+      setTfrPayments([]);
+      return;
+    }
+    const q = actualIsAdmin
+      ? query(collection(db, 'tfr_payments'), where('workerId', '==', selectedWorker.id))
+      : query(collection(db, 'tfr_payments'), where('workerId', '==', selectedWorker.id), where('managerId', '==', user.uid));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      setTfrPayments(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as TfrPayment)));
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'tfr_payments');
+    });
+    return () => unsubscribe();
+  }, [selectedWorker, actualIsAdmin, user.uid]);
 
   // Admin Effects
   useEffect(() => {
@@ -782,6 +809,39 @@ const Dashboard = ({
     }
   };
 
+  const handleAddTfrPayment = async (
+    payment: Omit<TfrPayment, 'id' | 'workerId' | 'managerId' | 'createdAt'>
+  ): Promise<TfrPayment | null> => {
+    if (!selectedWorker) return null;
+    const payload = {
+      workerId: selectedWorker.id,
+      managerId: user.uid,
+      startMonth: payment.startMonth,
+      startYear: payment.startYear,
+      endMonth: payment.endMonth,
+      endYear: payment.endYear,
+      amount: Number(payment.amount.toFixed(2)),
+      paidDate: payment.paidDate,
+      monthsCount: payment.monthsCount,
+      createdAt: new Date().toISOString()
+    };
+    try {
+      const ref = await addDoc(collection(db, 'tfr_payments'), payload);
+      return { id: ref.id, ...payload };
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, 'tfr_payments');
+      return null;
+    }
+  };
+
+  const deleteTfrPayment = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'tfr_payments', id));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `tfr_payments/${id}`);
+    }
+  };
+
   const updateThirteenthYearly = async (year: number, amount: number, isPaid: boolean) => {
     if (!selectedWorker) return;
     const id = `${selectedWorker.id}_${year}`;
@@ -932,7 +992,7 @@ const Dashboard = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f5f5] flex">
+    <div className="min-h-screen bg-[#f5f5f5] flex print:block print:min-h-0 print:bg-white print:overflow-visible">
       {/* Sidebar */}
       <Sidebar 
         view={view}
@@ -953,11 +1013,11 @@ const Dashboard = ({
       />
 
       {/* Main Content */}
-      <main className="flex-1 overflow-auto p-8 print:p-0 print:bg-white relative">
+      <main ref={mainRef} className="flex-1 overflow-auto p-8 print:p-0 print:bg-white print:overflow-visible print:h-auto relative">
         {/* Mobile Toggle */}
         <button 
           onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-          className="lg:hidden fixed top-4 left-4 z-30 p-2 bg-white rounded-lg shadow-sm border border-zinc-100"
+          className="lg:hidden fixed top-4 left-4 z-30 p-2 bg-white rounded-lg shadow-sm border border-zinc-100 print:hidden"
         >
           <Menu className="w-5 h-5" />
         </button>
@@ -1031,6 +1091,13 @@ const Dashboard = ({
                 newPayroll={newPayroll}
                 setNewPayroll={setNewPayroll}
                 setShowPrintOptionsModal={setShowPrintOptionsModal}
+                tfrPayments={tfrPayments}
+                onAddTfrPayment={handleAddTfrPayment}
+                onDeleteTfrPayment={deleteTfrPayment}
+                onPrintTfrReceipt={(payment) => {
+                  setSelectedTfrPayment(payment);
+                  setView('print-tfr-receipt');
+                }}
               />
             </motion.div>
           )}
@@ -1040,7 +1107,8 @@ const Dashboard = ({
               key="print-payslip"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="max-w-3xl mx-auto"
+              transition={{ duration: 0.12 }}
+              className="max-w-3xl mx-auto motion-print-reset print:max-w-none print:w-full print:m-0"
             >
               <PrintPayslip 
                 selectedWorker={selectedWorker}
@@ -1058,7 +1126,8 @@ const Dashboard = ({
               key="print-thirteenth"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="max-w-3xl mx-auto"
+              transition={{ duration: 0.12 }}
+              className="max-w-3xl mx-auto motion-print-reset print:max-w-none print:w-full print:m-0"
             >
               <PrintThirteenth 
                 selectedWorker={selectedWorker}
@@ -1137,7 +1206,8 @@ const Dashboard = ({
               key="print-cu"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="max-w-3xl mx-auto"
+              transition={{ duration: 0.12 }}
+              className="max-w-3xl mx-auto motion-print-reset print:max-w-none print:w-full print:m-0"
             >
               <PrintCU 
                 selectedWorker={selectedWorker}
@@ -1147,6 +1217,43 @@ const Dashboard = ({
                 setView={setView}
                 logo={logo}
                 getAnnualTotals={getAnnualTotals}
+              />
+            </motion.div>
+          )}
+
+          {view === 'print-tfr-unpaid' && selectedWorker && (
+            <motion.div 
+              key="print-tfr-unpaid"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.12 }}
+              className="max-w-3xl mx-auto motion-print-reset print:max-w-none print:w-full print:m-0"
+            >
+              <PrintTfrUnpaid
+                selectedWorker={selectedWorker}
+                payroll={payroll}
+                tfrPayments={tfrPayments}
+                tfrYearlyData={tfrYearlyData}
+                setView={setView}
+                logo={logo}
+              />
+            </motion.div>
+          )}
+
+          {view === 'print-tfr-receipt' && selectedWorker && selectedTfrPayment && (
+            <motion.div 
+              key="print-tfr-receipt"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.12 }}
+              className="max-w-3xl mx-auto motion-print-reset print:max-w-none print:w-full print:m-0"
+            >
+              <PrintTfrReceipt
+                selectedWorker={selectedWorker}
+                payroll={payroll}
+                payment={selectedTfrPayment}
+                setView={setView}
+                logo={logo}
               />
             </motion.div>
           )}
@@ -1262,6 +1369,8 @@ function AppContent() {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [isPreApproved, setIsPreApproved] = useState<boolean | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileRetryCount, setProfileRetryCount] = useState(0);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
 
@@ -1314,36 +1423,71 @@ function AppContent() {
   };
 
   useEffect(() => {
+    let cancelled = false;
+
     const autoCreateProfile = async () => {
       if (user && !profile && !loading && user.email) {
+        const normalizedEmail = user.email.trim().toLowerCase();
         let preApprovedData: any = null;
+        let preApprovedDocId: string | null = null;
+
         try {
           const preDoc = await getDoc(doc(db, 'preapproved_emails', user.email));
           if (preDoc.exists()) {
             preApprovedData = preDoc.data();
+            preApprovedDocId = user.email;
+          } else if (normalizedEmail !== user.email) {
+            const preDocLower = await getDoc(doc(db, 'preapproved_emails', normalizedEmail));
+            if (preDocLower.exists()) {
+              preApprovedData = preDocLower.data();
+              preApprovedDocId = normalizedEmail;
+            }
           }
-        } catch (e) { console.error(e); }
+        } catch (e) {
+          console.error("Error checking preapproved email:", e);
+        }
+
+        if (cancelled) return;
 
         const isProtected = isProtectedEmail(user.email);
 
         if (preApprovedData || isProtected) {
+          const rawName = (preApprovedData?.name || user.displayName?.split(' ')[0] || 'Utente').toString().trim();
+          const rawSurname = (preApprovedData?.surname || user.displayName?.split(' ').slice(1).join(' ') || '').toString().trim();
+          const rawCf = (preApprovedData?.cf || '').toString().trim().toUpperCase();
+          const safeCf = rawCf.length === 16 ? rawCf : '';
+          const role = isProtected
+            ? 'admin'
+            : (preApprovedData?.role === 'admin' ? 'admin' : 'user');
+
           const newProfile = {
             uid: user.uid,
             email: user.email,
-            name: preApprovedData?.name || user.displayName?.split(' ')[0] || 'Utente',
-            surname: preApprovedData?.surname || user.displayName?.split(' ').slice(1).join(' ') || '',
-            cf: preApprovedData?.cf || '',
+            name: (rawName || 'Utente').slice(0, 99),
+            surname: rawSurname.slice(0, 99),
+            cf: safeCf,
             isApproved: true,
-            role: preApprovedData?.role || (isProtected ? 'admin' : 'user')
+            role
           };
-          
+
           try {
+            setProfileError(null);
             await setDoc(doc(db, 'users', user.uid), newProfile);
-            if (preApprovedData) {
-              await deleteDoc(doc(db, 'preapproved_emails', user.email));
-            }
           } catch (e) {
             console.error("Error auto-creating profile:", e);
+            if (!cancelled) {
+              const message = e instanceof Error ? e.message : String(e);
+              setProfileError(message);
+            }
+            return;
+          }
+
+          if (preApprovedDocId) {
+            try {
+              await deleteDoc(doc(db, 'preapproved_emails', preApprovedDocId));
+            } catch (e) {
+              console.warn("Could not delete consumed preapproved email:", e);
+            }
           }
         } else {
           setIsPreApproved(false);
@@ -1352,13 +1496,19 @@ function AppContent() {
     };
 
     autoCreateProfile();
-  }, [user, profile, loading]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, profile, loading, profileRetryCount]);
 
   useEffect(() => {
     let unsubscribeProfile: (() => void) | null = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
+      setIsPreApproved(null);
+      setProfileError(null);
       
       if (unsubscribeProfile) {
         unsubscribeProfile();
@@ -1370,6 +1520,7 @@ function AppContent() {
         unsubscribeProfile = onSnapshot(docRef, async (docSnap) => {
           if (docSnap.exists()) {
             setProfile(docSnap.data() as UserProfile);
+            setProfileError(null);
             setLoading(false);
           } else {
             setProfile(null);
@@ -1403,6 +1554,37 @@ function AppContent() {
   
   if (!profile && isPreApproved === false) {
     return <NotAuthorized onSignOut={() => signOut(auth)} />;
+  }
+
+  if (!profile && profileError) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f5f5f5] p-4">
+        <div className="bg-white p-8 rounded-3xl shadow-sm border border-zinc-100 max-w-md w-full text-center">
+          <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6">
+            <Plus className="w-8 h-8 text-red-500 rotate-45" />
+          </div>
+          <h2 className="text-2xl font-medium mb-3">Errore creazione profilo</h2>
+          <p className="text-zinc-500 text-sm mb-8">{profileError}</p>
+          <div className="flex flex-col gap-3">
+            <button
+              onClick={() => {
+                setProfileError(null);
+                setProfileRetryCount(c => c + 1);
+              }}
+              className="w-full bg-black text-white py-3 rounded-xl font-medium hover:bg-zinc-800 transition-colors"
+            >
+              Riprova
+            </button>
+            <button
+              onClick={() => signOut(auth)}
+              className="w-full bg-zinc-100 text-zinc-700 py-3 rounded-xl font-medium hover:bg-zinc-200 transition-colors"
+            >
+              Esci
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (!profile) {

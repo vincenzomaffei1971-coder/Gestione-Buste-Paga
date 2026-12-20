@@ -49,10 +49,25 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function hasVerifiedEmail() {
+      return isAuthenticated() &&
+        request.auth.token.email is string &&
+        request.auth.token.email_verified == true;
+    }
+
+    function tokenEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function isBootstrappedAdmin() {
+      return hasVerifiedEmail() &&
+        tokenEmailLower() in ["vincenzomaffei1971@gmail.com", "vincenzo.maffei@gmail.com", "vincenzo.maffei-1971@gmail.com"];
+    }
+
     function isAdmin() {
       return isAuthenticated() &&
         (
-          request.auth.token.email in ["vincenzomaffei1971@gmail.com", "vincenzo.maffei@gmail.com", "vincenzo.maffei-1971@gmail.com"] ||
+          isBootstrappedAdmin() ||
           (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
         );
     }
@@ -71,15 +86,27 @@ service cloud.firestore {
     }
 
     function isProtectedUser(uid) {
-      return exists(/databases/$(database)/documents/users/$(uid)) && get(/databases/$(database)/documents/users/$(uid)).data.email == "vincenzomaffei1971@gmail.com";
+      return exists(/databases/$(database)/documents/users/$(uid)) &&
+        get(/databases/$(database)/documents/users/$(uid)).data.email is string &&
+        get(/databases/$(database)/documents/users/$(uid)).data.email.lower() == "vincenzomaffei1971@gmail.com";
+    }
+
+    function isPreApprovedForUser(role) {
+      return hasVerifiedEmail() && (
+        (exists(/databases/$(database)/documents/preapproved_emails/$(request.auth.token.email)) &&
+         get(/databases/$(database)/documents/preapproved_emails/$(request.auth.token.email)).data.get('role', 'user') == role) ||
+        (exists(/databases/$(database)/documents/preapproved_emails/$(tokenEmailLower())) &&
+         get(/databases/$(database)/documents/preapproved_emails/$(tokenEmailLower())).data.get('role', 'user') == role)
+      );
     }
 
     function isValidUser(data) {
       return data.keys().hasAll(['name', 'surname', 'cf', 'email', 'isApproved', 'role', 'uid']) &&
+             data.keys().hasOnly(['name', 'surname', 'cf', 'email', 'isApproved', 'role', 'uid']) &&
              data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
              data.surname is string && data.surname.size() >= 0 && data.surname.size() < 100 &&
              data.cf is string && (data.cf.size() == 16 || data.cf.size() == 0) &&
-             data.email is string &&
+             data.email is string && data.email.size() > 0 && data.email.size() <= 254 &&
              data.isApproved is bool &&
              (data.role == 'user' || data.role == 'admin') &&
              data.uid is string && data.uid == request.auth.uid;
@@ -125,22 +152,41 @@ service cloud.firestore {
              data.includeWorkerContributionsInPayslip is bool;
     }
 
+    function isValidTfrPayment(data) {
+      return isApproved() &&
+             data.keys().hasAll(['workerId', 'managerId', 'startMonth', 'startYear', 'endMonth', 'endYear', 'amount', 'paidDate', 'monthsCount', 'createdAt']) &&
+             data.keys().hasOnly(['workerId', 'managerId', 'startMonth', 'startYear', 'endMonth', 'endYear', 'amount', 'paidDate', 'monthsCount', 'createdAt']) &&
+             data.managerId == request.auth.uid &&
+             data.workerId is string && data.workerId.size() > 0 && data.workerId.size() <= 128 &&
+             data.startMonth is string && data.startMonth in ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'] &&
+             data.endMonth is string && data.endMonth in ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'] &&
+             data.startYear is number && data.startYear >= 2000 && data.startYear <= 2100 &&
+             data.endYear is number && data.endYear >= 2000 && data.endYear <= 2100 &&
+             data.endYear >= data.startYear &&
+             data.amount is number && data.amount >= 0 &&
+             data.paidDate is string && data.paidDate.size() == 10 &&
+             data.monthsCount is number && data.monthsCount >= 0 && data.monthsCount <= 600 &&
+             data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 40;
+    }
+
     // ===============================================================
     // Match Rules
     // ===============================================================
 
     match /preapproved_emails/{email} {
-      allow read: if isAuthenticated() && request.auth.token.email == email || isAdmin();
+      allow read: if (hasVerifiedEmail() && tokenEmailLower() == email.lower()) || isAdmin();
       allow write: if isAdmin();
-      allow delete: if isAuthenticated() && request.auth.token.email == email;
+      allow delete: if (hasVerifiedEmail() && tokenEmailLower() == email.lower()) || isAdmin();
     }
 
     match /users/{uid} {
-      allow read: if isOwner(uid) || isAdmin() || (isAuthenticated() && resource.data.email == request.auth.token.email);
-      allow create: if isOwner(uid) && isValidUser(request.resource.data) && 
+      allow read: if isOwner(uid) || isAdmin() || (hasVerifiedEmail() && resource != null && resource.data.email is string && resource.data.email.lower() == tokenEmailLower());
+      allow create: if isOwner(uid) && isValidUser(request.resource.data) &&
+        hasVerifiedEmail() &&
+        request.resource.data.email.lower() == tokenEmailLower() &&
         (
-          request.auth.token.email in ["vincenzomaffei1971@gmail.com", "vincenzo.maffei@gmail.com", "vincenzo.maffei-1971@gmail.com"] ||
-          exists(/databases/$(database)/documents/preapproved_emails/$(request.auth.token.email)) || 
+          (isBootstrappedAdmin() && request.resource.data.role == 'admin' && request.resource.data.isApproved == true) ||
+          (isPreApprovedForUser(request.resource.data.role) && request.resource.data.isApproved == true) ||
           isAdmin()
         );
       allow update: if !isProtectedUser(uid) && ((isOwner(uid) && isValidUser(request.resource.data) && request.resource.data.isApproved == resource.data.isApproved && request.resource.data.role == resource.data.role) || isAdmin());
@@ -174,6 +220,13 @@ service cloud.firestore {
     match /thirteenth_yearly/{thirteenthId} {
       allow read: if isApproved();
       allow write: if isApproved();
+    }
+
+    match /tfr_payments/{paymentId} {
+      allow read: if isApproved() && (resource.data.managerId == request.auth.uid || isAdmin());
+      allow create: if isApproved() && isValidTfrPayment(request.resource.data);
+      allow update: if isApproved() && ((resource.data.managerId == request.auth.uid && request.resource.data.managerId == resource.data.managerId && isValidTfrPayment(request.resource.data)) || isAdmin());
+      allow delete: if isApproved() && (resource.data.managerId == request.auth.uid || isAdmin());
     }
 
     match /test/connection {

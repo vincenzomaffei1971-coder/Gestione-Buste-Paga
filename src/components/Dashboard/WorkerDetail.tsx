@@ -13,12 +13,14 @@ import {
   Worker, 
   PayrollEntry, 
   TfrYearlyData, 
+  TfrPayment,
   HolidayYearlyData, 
   ThirteenthYearlyData, 
   YEARS, 
   MONTHS 
 } from '../../types';
 import { PayrollForm } from './PayrollForm';
+import { TfrModule } from './TfrModule';
 
 interface WorkerDetailProps {
   selectedWorker: Worker;
@@ -42,6 +44,10 @@ interface WorkerDetailProps {
   newPayroll: any;
   setNewPayroll: (data: any) => void;
   setShowPrintOptionsModal: (show: boolean) => void;
+  tfrPayments: TfrPayment[];
+  onAddTfrPayment: (payment: Omit<TfrPayment, 'id' | 'workerId' | 'managerId' | 'createdAt'>) => Promise<TfrPayment | null>;
+  onDeleteTfrPayment: (id: string) => Promise<void>;
+  onPrintTfrReceipt: (payment: TfrPayment) => void;
 }
 
 export const WorkerDetail = ({ 
@@ -65,8 +71,13 @@ export const WorkerDetail = ({
   setSelectedYear,
   newPayroll,
   setNewPayroll,
-  setShowPrintOptionsModal
+  setShowPrintOptionsModal,
+  tfrPayments,
+  onAddTfrPayment,
+  onDeleteTfrPayment,
+  onPrintTfrReceipt
 }: WorkerDetailProps) => {
+  const [payrollToDelete, setPayrollToDelete] = useState<PayrollEntry | null>(null);
   return (
     <div className="space-y-8">
       <div className="flex justify-between items-start mb-8 print:hidden">
@@ -258,6 +269,18 @@ export const WorkerDetail = ({
             </div>
           </div>
 
+          {/* New Additive TFR Unpaid Print, Calculator & Registry Module */}
+          <TfrModule
+            selectedWorker={selectedWorker}
+            payroll={payroll}
+            tfrYearlyData={tfrYearlyData}
+            tfrPayments={tfrPayments}
+            onAddTfrPayment={onAddTfrPayment}
+            onDeleteTfrPayment={onDeleteTfrPayment}
+            onPrintUnpaid={() => setView('print-tfr-unpaid')}
+            onPrintReceipt={onPrintTfrReceipt}
+          />
+
           {/* Payroll History */}
           <div className="bg-white rounded-3xl shadow-sm border border-zinc-100 overflow-hidden">
             <div className="p-6 border-b border-zinc-50 flex justify-between items-center">
@@ -303,7 +326,7 @@ export const WorkerDetail = ({
                             <Printer className="w-4 h-4" />
                           </button>
                           <button 
-                            onClick={() => deletePayroll(entry.id)}
+                            onClick={() => setPayrollToDelete(entry)}
                             className="p-2 text-zinc-300 hover:text-red-500 transition-colors"
                             title="Elimina"
                           >
@@ -405,6 +428,41 @@ export const WorkerDetail = ({
           </div>
         </div>
       </div>
+
+      {/* Delete Payroll Confirmation Modal */}
+      {payrollToDelete && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 print:hidden">
+          <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl">
+            <h3 className="text-xl font-bold mb-4 text-red-600">Elimina Busta Paga</h3>
+            <p className="text-zinc-500 mb-8 leading-relaxed">
+              Sei sicuro di voler eliminare la busta paga di{' '}
+              <span className="font-bold text-black">
+                {payrollToDelete.month} {payrollToDelete.year}
+              </span>
+              ? Questa azione è irreversibile.
+            </p>
+            <div className="flex gap-4">
+              <button
+                type="button"
+                onClick={() => setPayrollToDelete(null)}
+                className="flex-1 px-6 py-3 rounded-xl font-medium bg-zinc-100 hover:bg-zinc-200 transition-colors"
+              >
+                Annulla
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await deletePayroll(payrollToDelete.id);
+                  setPayrollToDelete(null);
+                }}
+                className="flex-1 px-6 py-3 rounded-xl font-medium bg-red-600 text-white hover:bg-red-700 transition-colors"
+              >
+                Elimina
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
