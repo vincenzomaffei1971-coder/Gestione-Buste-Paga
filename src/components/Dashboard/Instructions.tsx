@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BookOpen,
   ShieldCheck,
@@ -14,10 +14,14 @@ import {
   Info,
   CheckCircle2,
   AlertCircle,
-  ArrowRight
+  ArrowRight,
+  Download,
+  Copy,
+  Check
 } from 'lucide-react';
 
 const SECTIONS = [
+  { id: 'installazione', label: 'Installazione app' },
   { id: 'autorizzazione', label: 'Accesso e autorizzazione' },
   { id: 'menu', label: 'Cosa fa ogni sezione' },
   { id: 'lavoratori', label: 'Lavoratori e rapporti' },
@@ -29,6 +33,23 @@ const SECTIONS = [
 ];
 
 export const Instructions = () => {
+  const [copied, setCopied] = useState(false);
+
+  const appUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${import.meta.env.BASE_URL || '/'}`
+      : '';
+
+  const handleCopyUrl = async () => {
+    if (!appUrl) return;
+    try {
+      await navigator.clipboard.writeText(appUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
   const scrollToSection = (id: string) => {
     const el = document.getElementById(`istruzioni-${id}`);
     if (el) {
@@ -75,7 +96,138 @@ export const Instructions = () => {
         </div>
       </nav>
 
-      {/* 1. Accesso e Autorizzazione */}
+      {/* 1. Installazione step-by-step */}
+      <section
+        id="istruzioni-installazione"
+        className="bg-white rounded-3xl shadow-sm border border-zinc-100 p-6 sm:p-8 space-y-6 scroll-mt-6"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-zinc-50 rounded-2xl flex items-center justify-center shrink-0">
+            <Download className="w-5 h-5 text-zinc-600" />
+          </div>
+          <div>
+            <h2 className="text-xl font-medium">1. Come installare l&apos;app (step-by-step)</h2>
+            <p className="text-xs text-zinc-400">
+              Android (incluso Motorola), iPhone/iPad e computer
+            </p>
+          </div>
+        </div>
+
+        {/* Link da aprire */}
+        <div className="bg-zinc-50 rounded-2xl p-5 space-y-2.5">
+          <p className="text-[10px] uppercase tracking-widest text-zinc-400 font-bold">
+            Link diretto a cui collegarsi
+          </p>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <code className="flex-1 bg-white border border-zinc-200 rounded-xl px-4 py-3 text-xs font-mono text-zinc-800 break-all">
+              {appUrl || 'Indirizzo pubblico GitHub Pages della tua app'}
+            </code>
+            <button
+              type="button"
+              onClick={handleCopyUrl}
+              className="bg-black text-white px-4 py-3 rounded-xl text-xs font-medium flex items-center justify-center gap-2 hover:bg-zinc-800 transition-colors shrink-0"
+            >
+              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              {copied ? 'Copiato!' : 'Copia link'}
+            </button>
+          </div>
+          <p className="text-[11px] text-zinc-500 leading-relaxed">
+            Apri <strong>questo stesso link</strong> (quello pubblicato su GitHub Pages, che inizia
+            con <code className="bg-white px-1 py-0.5 rounded font-mono">https://</code>) dal
+            browser del telefono o del computer. Evita di installare l&apos;app da un link di
+            anteprima temporaneo.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Android */}
+          <div className="bg-zinc-50 rounded-2xl p-5 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Smartphone className="w-4 h-4 text-zinc-600" />
+              <h3 className="text-sm font-medium text-black">Android (Motorola, Samsung, ecc.)</h3>
+            </div>
+            <ol className="list-decimal list-inside space-y-1.5 text-xs text-zinc-600 leading-relaxed">
+              <li>Apri <strong>Google Chrome</strong> sul telefono.</li>
+              <li>Incolla il link qui sopra nella barra indirizzi e premi Invio.</li>
+              <li>Esegui l&apos;accesso con il tuo account Google.</li>
+              <li>
+                Tocca il pulsante <strong>Installa App</strong> nel menu laterale (oppure i{' '}
+                <strong>tre puntini ⋮</strong> in alto a destra in Chrome →{' '}
+                <strong>Aggiungi a schermata Home</strong> → <strong>Installa</strong>).
+              </li>
+              <li>
+                Conferma: comparirà l&apos;icona <strong>BustaPagaColf</strong> nella schermata Home
+                e nel menu delle app.
+              </li>
+            </ol>
+          </div>
+
+          {/* iPhone / iPad */}
+          <div className="bg-zinc-50 rounded-2xl p-5 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Smartphone className="w-4 h-4 text-zinc-600" />
+              <h3 className="text-sm font-medium text-black">iPhone / iPad (iOS)</h3>
+            </div>
+            <ol className="list-decimal list-inside space-y-1.5 text-xs text-zinc-600 leading-relaxed">
+              <li>Apri <strong>Safari</strong> (non Chrome) su iPhone o iPad.</li>
+              <li>Collegati al link dell&apos;app e accedi con Google.</li>
+              <li>
+                Tocca l&apos;icona <strong>Condividi</strong> (quadrato con freccia verso l&apos;alto
+                in basso).
+              </li>
+              <li>
+                Scorri e scegli <strong>Aggiungi alla schermata Home</strong>.
+              </li>
+              <li>
+                Premi <strong>Aggiungi</strong> in alto a destra: l&apos;app si aprirà a schermo
+                intero come un&apos;app nativa.
+              </li>
+            </ol>
+          </div>
+
+          {/* PC / Mac */}
+          <div className="bg-zinc-50 rounded-2xl p-5 space-y-2.5">
+            <div className="flex items-center gap-2">
+              <Download className="w-4 h-4 text-zinc-600" />
+              <h3 className="text-sm font-medium text-black">Computer (Windows / Mac)</h3>
+            </div>
+            <ol className="list-decimal list-inside space-y-1.5 text-xs text-zinc-600 leading-relaxed">
+              <li>Apri <strong>Google Chrome</strong> o <strong>Microsoft Edge</strong>.</li>
+              <li>Vai al link dell&apos;app qui sopra.</li>
+              <li>
+                Clicca l&apos;icona <strong>Installa</strong> a destra nella barra degli indirizzi
+                (oppure il pulsante <strong>Installa App</strong> nel menu laterale).
+              </li>
+              <li>
+                Conferma: verrà creata un&apos;icona sul Desktop/menu Start che apre l&apos;app in
+                una finestra dedicata.
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        {/* Come aggiornare o sistemare icona */}
+        <div className="flex items-start gap-3 bg-amber-50 text-amber-800 rounded-2xl p-4 text-xs leading-relaxed">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <p className="font-semibold">
+              Se sul telefono (es. Motorola) non vedi l&apos;icona o c&apos;è la vecchia versione:
+            </p>
+            <ol className="list-decimal list-inside space-y-1">
+              <li>Tieni premuta la vecchia icona dell&apos;app sul telefono e scegli <strong>Disinstalla / Rimuovi</strong>.</li>
+              <li>Apri <strong>Chrome</strong>, collega il link dell&apos;app e ricarica la pagina un paio di volte.</li>
+              <li>
+                Se serve, vai su Chrome → <strong>⋮ → Impostazioni → Privacy e sicurezza → Elimina dati di navigazione</strong> (solo <em>Immagini e file memorizzati nella cache</em>).
+              </li>
+              <li>
+                Torna sul link dell&apos;app e installala di nuovo da <strong>⋮ → Aggiungi a schermata Home → Installa</strong> (non <em>Crea scorciatoia</em>).
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Accesso e Autorizzazione */}
       <section
         id="istruzioni-autorizzazione"
         className="bg-white rounded-3xl shadow-sm border border-zinc-100 p-6 sm:p-8 space-y-6 scroll-mt-6"
@@ -85,7 +237,7 @@ export const Instructions = () => {
             <ShieldCheck className="w-5 h-5 text-zinc-600" />
           </div>
           <div>
-            <h2 className="text-xl font-medium">1. Accesso, registrazione e autorizzazione</h2>
+            <h2 className="text-xl font-medium">2. Accesso, registrazione e autorizzazione</h2>
             <p className="text-xs text-zinc-400">Come entrare nell&apos;app e abilitare nuovi utenti</p>
           </div>
         </div>
@@ -161,7 +313,7 @@ export const Instructions = () => {
             <LayoutList className="w-5 h-5 text-zinc-600" />
           </div>
           <div>
-            <h2 className="text-xl font-medium">2. Menu principale: cosa fa ogni sezione</h2>
+            <h2 className="text-xl font-medium">3. Menu principale: cosa fa ogni sezione</h2>
             <p className="text-xs text-zinc-400">
               Su desktop puoi comprimere o espandere la barra laterale con la freccetta; su telefono si
               apre dal pulsante menu in alto.
@@ -239,7 +391,7 @@ export const Instructions = () => {
           </div>
           <div>
             <h2 className="text-xl font-medium">
-              3. Come inserire i lavoratori e creare le schede rapporto
+              4. Come inserire i lavoratori e creare le schede rapporto
             </h2>
             <p className="text-xs text-zinc-400">
               Ogni scheda corrisponde a un singolo rapporto di lavoro (identificato dal Nr Rapporto)
@@ -325,7 +477,7 @@ export const Instructions = () => {
             <CalendarPlus className="w-5 h-5 text-zinc-600" />
           </div>
           <div>
-            <h2 className="text-xl font-medium">4. Come inserire le varie mensilità</h2>
+            <h2 className="text-xl font-medium">5. Come inserire le varie mensilità</h2>
             <p className="text-xs text-zinc-400">
               Utilizzo del modulo Nuovo Inserimento e del Registro Buste Paga
             </p>
@@ -438,7 +590,7 @@ export const Instructions = () => {
             <Calculator className="w-5 h-5 text-zinc-600" />
           </div>
           <div>
-            <h2 className="text-xl font-medium">5. Come vengono calcolate le voci mensili</h2>
+            <h2 className="text-xl font-medium">6. Come vengono calcolate le voci mensili</h2>
             <p className="text-xs text-zinc-400">
               Formule effettivamente applicate dall&apos;app su ogni busta paga salvata
             </p>
@@ -555,7 +707,7 @@ export const Instructions = () => {
             <TrendingUp className="w-5 h-5 text-zinc-600" />
           </div>
           <div>
-            <h2 className="text-xl font-medium">6. Come funzionano CU, Tredicesima e TFR</h2>
+            <h2 className="text-xl font-medium">7. Come funzionano CU, Tredicesima e TFR</h2>
             <p className="text-xs text-zinc-400">
               Riepiloghi annuali, anticipi e registrazione dei pagamenti
             </p>
@@ -680,7 +832,7 @@ export const Instructions = () => {
             <Printer className="w-5 h-5 text-zinc-600" />
           </div>
           <div>
-            <h2 className="text-xl font-medium">7. Come stampare e scaricare in PDF</h2>
+            <h2 className="text-xl font-medium">8. Come stampare e scaricare in PDF</h2>
             <p className="text-xs text-zinc-400">
               Tutti i 5 moduli sono impaginati su una singola pagina A4
             </p>
@@ -748,7 +900,7 @@ export const Instructions = () => {
             <Trash2 className="w-5 h-5 text-zinc-600" />
           </div>
           <div>
-            <h2 className="text-xl font-medium">8. Conferme di eliminazione e consigli utili</h2>
+            <h2 className="text-xl font-medium">9. Conferme di eliminazione e consigli utili</h2>
             <p className="text-xs text-zinc-400">Sicurezza dei dati e uso su più dispositivi</p>
           </div>
         </div>

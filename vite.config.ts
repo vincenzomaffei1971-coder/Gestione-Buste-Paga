@@ -18,7 +18,13 @@ export default defineConfig(({mode}) => {
         injectRegister: 'inline',
         manifestFilename: 'manifest.json',
         filename: 'sw.js',
-        includeAssets: ['assets/logo.png'],
+        includeAssets: [
+          'assets/logo.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+          'apple-touch-icon.png'
+        ],
         devOptions: {
           enabled: true,
           type: 'module',
@@ -31,6 +37,8 @@ export default defineConfig(({mode}) => {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         },
         manifest: {
+          id: './',
+          lang: 'it',
           name: 'Gestionale Busta Paga Colf',
           short_name: 'BustaPagaColf',
           description: 'Gestione buste paga e TFR per colf e badanti',
@@ -41,25 +49,19 @@ export default defineConfig(({mode}) => {
           scope: './',
           icons: [
             {
-              src: 'assets/logo.png',
+              src: 'pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: 'assets/logo.png',
+              src: 'pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: 'assets/logo.png',
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'maskable'
-            },
-            {
-              src: 'assets/logo.png',
+              src: 'pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable'
