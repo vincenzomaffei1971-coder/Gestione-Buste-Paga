@@ -75,6 +75,21 @@
         "createdAt": { "type": "string", "maxLength": 40 }
       },
       "required": ["workerId", "managerId", "startMonth", "startYear", "endMonth", "endYear", "amount", "paidDate", "monthsCount", "createdAt"]
+    },
+    "CuYearly": {
+      "title": "CU Yearly INPS Contributions Override",
+      "description": "Persisted manual INPS contribution override for a worker's Certificazione Unica (CU) for a given calendar year.",
+      "type": "object",
+      "properties": {
+        "workerId": { "type": "string", "maxLength": 128 },
+        "managerId": { "type": "string", "maxLength": 128 },
+        "year": { "type": "integer" },
+        "useManualContributions": { "type": "boolean" },
+        "manualTotalContributions": { "type": "number" },
+        "manualWorkerContributions": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["workerId", "managerId", "year", "useManualContributions", "manualTotalContributions", "manualWorkerContributions", "updatedAt"]
     }
   },
   "firestore": {
@@ -97,6 +112,10 @@
     "/tfr_payments/{paymentId}": {
       "schema": "TfrPayment",
       "description": "Registry of paid TFR settlements and receipts."
+    },
+    "/cu_yearly/{cuId}": {
+      "schema": "CuYearly",
+      "description": "Per-worker, per-year manual INPS contribution overrides for CU."
     }
   }
 }

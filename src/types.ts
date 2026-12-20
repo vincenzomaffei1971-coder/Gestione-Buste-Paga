@@ -87,6 +87,17 @@ export interface ThirteenthYearlyData {
   isPaid: boolean;
 }
 
+export interface CuYearlyData {
+  id: string;
+  workerId: string;
+  managerId: string;
+  year: number;
+  useManualContributions: boolean;
+  manualTotalContributions: number;
+  manualWorkerContributions: number;
+  updatedAt: string;
+}
+
 export interface SidebarProps {
   view: string;
   setView: (view: string) => void;
@@ -183,6 +194,13 @@ export interface PrintCUProps {
   setView: (view: string) => void;
   logo: string;
   getAnnualTotals: (year: number) => any;
+  cuYearlyData: CuYearlyData[];
+  onSaveCuYearly: (params: {
+    year: number;
+    useManualContributions: boolean;
+    manualTotalContributions: number;
+    manualWorkerContributions: number;
+  }) => Promise<boolean>;
 }
 
 export const MONTHS = [

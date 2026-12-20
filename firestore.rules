@@ -169,6 +169,20 @@ service cloud.firestore {
              data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 40;
     }
 
+    function isValidCuYearlyData(data) {
+      return isApproved() &&
+             data.keys().hasAll(['workerId', 'managerId', 'year', 'useManualContributions', 'manualTotalContributions', 'manualWorkerContributions', 'updatedAt']) &&
+             data.keys().hasOnly(['workerId', 'managerId', 'year', 'useManualContributions', 'manualTotalContributions', 'manualWorkerContributions', 'updatedAt']) &&
+             data.workerId is string && data.workerId.size() > 0 && data.workerId.size() <= 128 &&
+             data.managerId is string && data.managerId.size() > 0 && data.managerId.size() <= 128 &&
+             data.year is number && data.year >= 2000 && data.year <= 2100 &&
+             data.useManualContributions is bool &&
+             data.manualTotalContributions is number && data.manualTotalContributions >= 0 &&
+             data.manualWorkerContributions is number && data.manualWorkerContributions >= 0 &&
+             data.manualWorkerContributions <= data.manualTotalContributions &&
+             data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 40;
+    }
+
     // ===============================================================
     // Match Rules
     // ===============================================================
@@ -226,6 +240,13 @@ service cloud.firestore {
       allow read: if isApproved() && (resource.data.managerId == request.auth.uid || isAdmin());
       allow create: if isApproved() && isValidTfrPayment(request.resource.data);
       allow update: if isApproved() && ((resource.data.managerId == request.auth.uid && request.resource.data.managerId == resource.data.managerId && isValidTfrPayment(request.resource.data)) || isAdmin());
+      allow delete: if isApproved() && (resource.data.managerId == request.auth.uid || isAdmin());
+    }
+
+    match /cu_yearly/{cuId} {
+      allow read: if isApproved() && (resource.data.managerId == request.auth.uid || isAdmin());
+      allow create: if isApproved() && isValidCuYearlyData(request.resource.data) && (request.resource.data.managerId == request.auth.uid || isAdmin());
+      allow update: if isApproved() && isValidCuYearlyData(request.resource.data) && ((resource.data.managerId == request.auth.uid && request.resource.data.managerId == resource.data.managerId) || isAdmin());
       allow delete: if isApproved() && (resource.data.managerId == request.auth.uid || isAdmin());
     }
 

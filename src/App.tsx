@@ -50,6 +50,7 @@ import {
   TfrPayment,
   ThirteenthYearlyData,
   HolidayYearlyData,
+  CuYearlyData,
   MONTHS, 
   YEARS, 
   calculatePayroll,
@@ -438,6 +439,7 @@ const Dashboard = ({
   const [selectedTfrPayment, setSelectedTfrPayment] = useState<TfrPayment | null>(null);
   const [thirteenthYearlyData, setThirteenthYearlyData] = useState<ThirteenthYearlyData[]>([]);
   const [holidayYearlyData, setHolidayYearlyData] = useState<HolidayYearlyData[]>([]);
+  const [cuYearlyData, setCuYearlyData] = useState<CuYearlyData[]>([]);
   const [view, setView] = useState<'list' | 'worker' | 'add-worker' | 'print-cu' | 'print-payslip' | 'print-thirteenth' | 'print-tfr-unpaid' | 'print-tfr-receipt' | 'admin-users' | 'admin-add' | 'admin-preapproved' | 'instructions'>('list');
   const [loading, setLoading] = useState(true);
   const [selectedPayroll, setSelectedPayroll] = useState<PayrollEntry | null>(null);
@@ -578,6 +580,22 @@ const Dashboard = ({
       setTfrPayments(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as TfrPayment)));
     }, (error) => {
       handleFirestoreError(error, OperationType.GET, 'tfr_payments');
+    });
+    return () => unsubscribe();
+  }, [selectedWorker, actualIsAdmin, user.uid]);
+
+  useEffect(() => {
+    if (!selectedWorker) {
+      setCuYearlyData([]);
+      return;
+    }
+    const q = actualIsAdmin
+      ? query(collection(db, 'cu_yearly'), where('workerId', '==', selectedWorker.id))
+      : query(collection(db, 'cu_yearly'), where('workerId', '==', selectedWorker.id), where('managerId', '==', user.uid));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      setCuYearlyData(snapshot.docs.map(d => ({ id: d.id, ...d.data() } as CuYearlyData)));
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'cu_yearly');
     });
     return () => unsubscribe();
   }, [selectedWorker, actualIsAdmin, user.uid]);
@@ -840,6 +858,32 @@ const Dashboard = ({
       await deleteDoc(doc(db, 'tfr_payments', id));
     } catch (error) {
       handleFirestoreError(error, OperationType.DELETE, `tfr_payments/${id}`);
+    }
+  };
+
+  const handleSaveCuYearly = async (params: {
+    year: number;
+    useManualContributions: boolean;
+    manualTotalContributions: number;
+    manualWorkerContributions: number;
+  }): Promise<boolean> => {
+    if (!selectedWorker) return false;
+    const cuId = `${selectedWorker.id}_${params.year}`;
+    const payload = {
+      workerId: selectedWorker.id,
+      managerId: selectedWorker.managerId || user.uid,
+      year: params.year,
+      useManualContributions: params.useManualContributions,
+      manualTotalContributions: Number(params.manualTotalContributions.toFixed(2)),
+      manualWorkerContributions: Number(params.manualWorkerContributions.toFixed(2)),
+      updatedAt: new Date().toISOString()
+    };
+    try {
+      await setDoc(doc(db, 'cu_yearly', cuId), payload);
+      return true;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `cu_yearly/${cuId}`);
+      return false;
     }
   };
 
@@ -1270,6 +1314,8 @@ const Dashboard = ({
                 setView={setView}
                 logo={logo}
                 getAnnualTotals={getAnnualTotals}
+                cuYearlyData={cuYearlyData}
+                onSaveCuYearly={handleSaveCuYearly}
               />
             </motion.div>
           )}

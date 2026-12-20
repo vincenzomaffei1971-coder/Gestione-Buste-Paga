@@ -321,14 +321,29 @@ export async function exportCUPdf(params: {
   payroll: PayrollEntry[];
   year: number;
   logo: string;
+  totalContributionsOverride?: number;
+  workerContributionsOverride?: number;
 }) {
-  const { worker, payroll, year, logo } = params;
+  const {
+    worker,
+    payroll,
+    year,
+    logo,
+    totalContributionsOverride,
+    workerContributionsOverride
+  } = params;
   const yearData = payroll.filter((p) => p.year === year);
   const totGross = yearData.reduce((acc, p) => acc + p.grossPay, 0);
   const totThirteenth = yearData.reduce((acc, p) => acc + p.thirteenth, 0);
   const totTfr = yearData.reduce((acc, p) => acc + p.tfr, 0);
-  const totContributions = yearData.reduce((acc, p) => acc + p.totalContributions, 0);
-  const totWorkerContributions = yearData.reduce((acc, p) => acc + p.workerContributions, 0);
+  const totContributions =
+    totalContributionsOverride !== undefined
+      ? totalContributionsOverride
+      : yearData.reduce((acc, p) => acc + p.totalContributions, 0);
+  const totWorkerContributions =
+    workerContributionsOverride !== undefined
+      ? workerContributionsOverride
+      : yearData.reduce((acc, p) => acc + p.workerContributions, 0);
 
   const doc = await createDocBase();
   let y = await drawHeader(

@@ -748,6 +748,34 @@ export const Instructions = () => {
                 dell&apos;anno scelto.
               </li>
             </ul>
+            <div className="bg-white border border-zinc-200 rounded-xl p-4 text-xs text-zinc-600 leading-relaxed space-y-1.5 mt-2">
+              <p className="font-medium text-black">
+                Correzione manuale dei contributi INPS (storicizzata per anno)
+              </p>
+              <p>
+                In cima alla schermata di stampa della CU trovi il selettore{' '}
+                <strong>Automatico / Manuale</strong>: se il totale calcolato dai cedolini non
+                coincide con quanto effettivamente versato all&apos;INPS, passa a{' '}
+                <strong>Manuale</strong>, inserisci i <em>Contributi INPS Totali Versati (€)</em> e
+                la quota <em>a carico Lavoratore (€)</em>, quindi premi{' '}
+                <strong>Salva nello storico</strong>.
+              </p>
+              <ul className="list-disc list-inside space-y-1">
+                <li>
+                  I valori salvati vengono memorizzati nel database per quel lavoratore e quell&apos;anno
+                  e ricaricati automaticamente ad ogni futura apertura o ristampa della CU (sia in
+                  anteprima sia nel PDF).
+                </li>
+                <li>
+                  Il <strong>Netto Annuale Corrisposto</strong> viene ricalcolato subito usando la
+                  nuova quota a carico lavoratore.
+                </li>
+                <li>
+                  Con <strong>Ripristina automatico</strong> puoi tornare in qualsiasi momento alla
+                  somma automatica dei cedolini.
+                </li>
+              </ul>
+            </div>
           </div>
 
           {/* Tredicesima */}
