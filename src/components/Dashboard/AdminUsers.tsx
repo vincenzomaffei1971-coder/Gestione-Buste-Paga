@@ -1,5 +1,5 @@
-import React from 'react';
-import { Users, Trash2, Shield, ShieldAlert } from 'lucide-react';
+import React, { useState } from 'react';
+import { Users, Trash2, Shield, ShieldAlert, Pencil } from 'lucide-react';
 import { UserProfile } from '../../types';
 import { motion } from 'motion/react';
 
@@ -9,6 +9,7 @@ interface AdminUsersProps {
   adminLoading: boolean;
   toggleApproval: (uid: string, email: string, status: boolean) => Promise<void>;
   toggleRole: (uid: string, email: string, currentRole: 'admin' | 'user' | undefined) => Promise<void>;
+  updateUserProfile: (uid: string, email: string, data: { name: string; surname: string; cf: string }) => Promise<void>;
   confirmDeleteUser: (uid: string, email: string) => void;
   adminError: string | null;
   adminSuccess: string | null;
@@ -24,6 +25,7 @@ export const AdminUsers = ({
   adminLoading, 
   toggleApproval, 
   toggleRole, 
+  updateUserProfile,
   confirmDeleteUser,
   adminError,
   adminSuccess,
@@ -32,6 +34,30 @@ export const AdminUsers = ({
   executeDeleteUser,
   isProtectedEmail
 }: AdminUsersProps) => {
+  const [userToEdit, setUserToEdit] = useState<UserProfile | null>(null);
+  const [editForm, setEditForm] = useState({ name: '', surname: '', cf: '' });
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const openEditModal = (u: UserProfile) => {
+    setUserToEdit(u);
+    setEditForm({ name: u.name || '', surname: u.surname || '', cf: u.cf || '' });
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userToEdit) return;
+    setSavingEdit(true);
+    try {
+      await updateUserProfile(userToEdit.uid, userToEdit.email, editForm);
+      const cleanCf = editForm.cf.trim().toUpperCase();
+      if (editForm.name.trim() && (cleanCf.length === 0 || cleanCf.length === 16)) {
+        setUserToEdit(null);
+      }
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   if (adminLoading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -77,6 +103,15 @@ export const AdminUsers = ({
                   >
                     Approva
                   </button>
+                  {!isProtectedEmail(u.email) && (
+                    <button
+                      onClick={() => openEditModal(u)}
+                      className="p-2 text-zinc-400 hover:text-black transition-colors"
+                      title="Modifica utente"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                  )}
                   <button 
                     onClick={() => confirmDeleteUser(u.uid, u.email)}
                     className="p-2 text-zinc-400 hover:text-red-500 transition-colors"
@@ -116,6 +151,15 @@ export const AdminUsers = ({
                 >
                   {u.role === 'admin' ? <ShieldAlert className="w-4 h-4" /> : <Shield className="w-4 h-4" />}
                 </button>
+                {!isProtectedEmail(u.email) && (
+                  <button
+                    onClick={() => openEditModal(u)}
+                    className="p-2 text-zinc-400 hover:text-black transition-colors"
+                    title="Modifica utente"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                )}
                 <button 
                   onClick={() => toggleApproval(u.uid, u.email, false)}
                   className="bg-zinc-100 text-zinc-600 px-4 py-2 rounded-xl text-xs font-medium hover:bg-zinc-200 transition-colors"
@@ -161,6 +205,67 @@ export const AdminUsers = ({
                 Elimina
               </button>
             </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Edit User Modal */}
+      {userToEdit && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl"
+          >
+            <h3 className="text-xl font-bold mb-2">Modifica Utente</h3>
+            <p className="text-xs text-zinc-400 mb-6">{userToEdit.email}</p>
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest text-zinc-400 mb-1">Nome</label>
+                <input
+                  required
+                  maxLength={99}
+                  value={editForm.name}
+                  onChange={e => setEditForm({ ...editForm, name: e.target.value })}
+                  className="w-full bg-zinc-50 border-none rounded-xl p-3 text-sm outline-none focus:ring-2 focus:ring-black"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest text-zinc-400 mb-1">Cognome</label>
+                <input
+                  maxLength={99}
+                  value={editForm.surname}
+                  onChange={e => setEditForm({ ...editForm, surname: e.target.value })}
+                  className="w-full bg-zinc-50 border-none rounded-xl p-3 text-sm outline-none focus:ring-2 focus:ring-black"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] uppercase tracking-widest text-zinc-400 mb-1">Codice Fiscale</label>
+                <input
+                  maxLength={16}
+                  value={editForm.cf}
+                  onChange={e => setEditForm({ ...editForm, cf: e.target.value })}
+                  className="w-full bg-zinc-50 border-none rounded-xl p-3 text-sm font-mono uppercase outline-none focus:ring-2 focus:ring-black"
+                  placeholder="Opzionale o 16 caratteri"
+                />
+              </div>
+              <div className="flex gap-4 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setUserToEdit(null)}
+                  className="flex-1 px-6 py-3 rounded-xl font-medium bg-zinc-100 hover:bg-zinc-200 transition-colors"
+                >
+                  Annulla
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="flex-1 px-6 py-3 rounded-xl font-medium bg-black text-white hover:bg-zinc-800 transition-colors disabled:opacity-50"
+                >
+                  {savingEdit ? 'Salvataggio...' : 'Salva'}
+                </button>
+              </div>
+            </form>
           </motion.div>
         </div>
       )}

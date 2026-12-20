@@ -910,6 +910,45 @@ const Dashboard = ({
     }
   };
 
+  const updateUserProfile = async (
+    uid: string,
+    email: string,
+    data: { name: string; surname: string; cf: string }
+  ) => {
+    if (isProtectedEmail(email)) {
+      setAdminError("Questo utente è un amministratore di sistema e non può essere modificato.");
+      setTimeout(() => setAdminError(null), 3000);
+      return;
+    }
+    const cleanName = data.name.trim();
+    const cleanSurname = data.surname.trim();
+    const cleanCf = data.cf.trim().toUpperCase();
+    if (!cleanName || cleanName.length >= 100) {
+      setAdminError("Inserisci un nome valido.");
+      return;
+    }
+    if (cleanSurname.length >= 100) {
+      setAdminError("Inserisci un cognome valido.");
+      return;
+    }
+    if (cleanCf.length !== 0 && cleanCf.length !== 16) {
+      setAdminError("Il Codice Fiscale deve essere vuoto oppure di 16 caratteri.");
+      return;
+    }
+    try {
+      setAdminError(null);
+      await setDoc(
+        doc(db, 'users', uid),
+        { name: cleanName, surname: cleanSurname, cf: cleanCf },
+        { merge: true }
+      );
+      setAdminSuccess("Dati utente aggiornati con successo.");
+      setTimeout(() => setAdminSuccess(null), 3000);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
+    }
+  };
+
   const confirmDeleteUser = (uid: string, email: string) => {
     if (isProtectedEmail(email)) {
       setAdminError("Questo utente è un amministratore di sistema e non può essere rimosso.");
@@ -1203,6 +1242,7 @@ const Dashboard = ({
                 adminLoading={adminLoading}
                 toggleApproval={toggleApproval}
                 toggleRole={toggleRole}
+                updateUserProfile={updateUserProfile}
                 confirmDeleteUser={confirmDeleteUser}
                 adminError={adminError}
                 adminSuccess={adminSuccess}
